@@ -1,0 +1,9 @@
+weights:
+  offers_glp1_services: 20
+  offers_hormone_optimization: 15
+  offers_trt: 15
+  offers_peptide_therapy: 15
+  multiple_locations: 10
+  active_marketing_presence: 10
+  dedicated_weight_loss_program: 10
+  direct_owner_or_medical_contact: 5

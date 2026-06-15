@@ -1,0 +1,73 @@
+categories:
+  california_med_spa:
+    label: California med spa
+    seed_queries:
+      - "california med spa"
+  california_wellness_clinic:
+    label: California wellness clinic
+    seed_queries:
+      - "california wellness clinic"
+  california_weight_loss_clinic:
+    label: California weight loss clinic
+    seed_queries:
+      - "california weight loss clinic"
+  california_hormone_clinic:
+    label: California hormone clinic
+    seed_queries:
+      - "california hormone clinic"
+  california_trt_clinic:
+    label: California TRT clinic
+    seed_queries:
+      - "california TRT clinic"
+  california_longevity_clinic:
+    label: California longevity clinic
+    seed_queries:
+      - "california longevity clinic"
+  texas_med_spa:
+    label: Texas med spa
+    seed_queries:
+      - "texas med spa"
+  texas_wellness_clinic:
+    label: Texas wellness clinic
+    seed_queries:
+      - "texas wellness clinic"
+  texas_weight_loss_clinic:
+    label: Texas weight loss clinic
+    seed_queries:
+      - "texas weight loss clinic"
+  texas_hormone_clinic:
+    label: Texas hormone clinic
+    seed_queries:
+      - "texas hormone clinic"
+  texas_trt_clinic:
+    label: Texas TRT clinic
+    seed_queries:
+      - "texas TRT clinic"
+  texas_longevity_clinic:
+    label: Texas longevity clinic
+    seed_queries:
+      - "texas longevity clinic"
+  tennessee_med_spa:
+    label: Tennessee med spa
+    seed_queries:
+      - "tennessee med spa"
+  tennessee_wellness_clinic:
+    label: Tennessee wellness clinic
+    seed_queries:
+      - "tennessee wellness clinic"
+  tennessee_weight_loss_clinic:
+    label: Tennessee weight loss clinic
+    seed_queries:
+      - "tennessee weight loss clinic"
+  tennessee_hormone_clinic:
+    label: Tennessee hormone clinic
+    seed_queries:
+      - "tennessee hormone clinic"
+  tennessee_trt_clinic:
+    label: Tennessee TRT clinic
+    seed_queries:
+      - "tennessee TRT clinic"
+  tennessee_longevity_clinic:
+    label: Tennessee longevity clinic
+    seed_queries:
+      - "tennessee longevity clinic"
