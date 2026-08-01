@@ -7,6 +7,9 @@ from pathlib import Path
 from physician_network_discovery.models import LEAD_FIELDS, Lead
 
 
+PNL_APP_FIELDS = ["contact_name", "company_name", "email", "phone", "notes"]
+
+
 def high_priority_filter(lead: Lead) -> bool:
     return (
         lead.status != "excluded"
@@ -47,12 +50,14 @@ class CSVExporter:
         if self.upload_batch_size is not None:
             verified_upload = verified_upload[: max(0, self.upload_batch_size)]
         verified_upload_count = self._write("verified_upload_ready.csv", verified_upload)
+        pnl_app_import_count = self._write_pnl_app_import(verified_upload)
         self._write_report(scored, high_priority)
         return {
             "raw": raw_count,
             "scored": scored_count,
             "high_priority": high_priority_count,
             "verified_upload_ready": verified_upload_count,
+            "pnl_app_import": pnl_app_import_count,
         }
 
     def _write(self, filename: str, leads: list[Lead]) -> int:
@@ -67,6 +72,15 @@ class CSVExporter:
                 writer.writerow(lead.to_dict())
                 written += 1
         return written
+
+    def _write_pnl_app_import(self, leads: list[Lead]) -> int:
+        path = self.output_dir / "pnl_app_import.csv"
+        with path.open("w", encoding="utf-8", newline="") as file:
+            writer = csv.DictWriter(file, fieldnames=PNL_APP_FIELDS)
+            writer.writeheader()
+            for lead in leads:
+                writer.writerow(_pnl_app_row(lead))
+        return len(leads)
 
     def _write_report(self, leads: list[Lead], high_priority: list[Lead]) -> None:
         state_counts = Counter(lead.state for lead in leads if lead.state != "unknown")
@@ -124,3 +138,37 @@ def _top_by_state(leads: list[Lead], state: str) -> list[Lead]:
         key=lambda lead: (lead.wholesale_probability, lead.wholesale_fit_score),
         reverse=True,
     )[:25]
+
+
+def _pnl_app_row(lead: Lead) -> dict[str, str]:
+    contact_name = next(
+        (
+            name
+            for name in (lead.owner_name, lead.medical_director_name)
+            if name != "unknown"
+        ),
+        "Practice Manager",
+    )
+    location = ", ".join(part for part in (lead.city, lead.state) if part != "unknown")
+    details = [
+        f"Clinic type: {lead.clinic_type}",
+        f"Location: {location}" if location else "",
+        f"Services: {lead.services_offered}" if lead.services_offered != "unknown" else "",
+        f"Wholesale fit: {lead.wholesale_fit_score}/100",
+        f"Wholesale probability: {lead.wholesale_probability}/100",
+        (
+            f"Qualification: {lead.why_good_wholesale_candidate}"
+            if lead.why_good_wholesale_candidate != "unknown"
+            else ""
+        ),
+        f"Website: {lead.website}" if lead.website != "unknown" else "",
+        f"Sources: {'; '.join(lead.source_urls)}",
+        "Pre-import review required.",
+    ]
+    return {
+        "contact_name": contact_name,
+        "company_name": lead.business_name,
+        "email": lead.public_email,
+        "phone": "" if lead.phone == "unknown" else lead.phone,
+        "notes": " | ".join(detail for detail in details if detail),
+    }

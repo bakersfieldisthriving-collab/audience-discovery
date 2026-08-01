@@ -192,6 +192,7 @@ def main(argv: list[str] | None = None) -> None:
         f"{counts['scored']} scored exported, "
         f"{counts['high_priority']} high priority wholesale prospects, "
         f"{counts['verified_upload_ready']} verified and upload-ready, "
+        f"{counts['pnl_app_import']} mapped for PNL app import, "
         f"{counts['marked_uploaded']} marked uploaded."
     )
 

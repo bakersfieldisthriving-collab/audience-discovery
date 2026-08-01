@@ -80,6 +80,7 @@ CSV and report exports are written to `outputs/`:
 - `leads_scored.csv`: non-excluded leads sorted by wholesale fit and probability.
 - `high_priority_wholesale.csv`: leads where `wholesale_probability >= 75` and `wholesale_fit_score >= 75`.
 - `verified_upload_ready.csv`: high-priority leads whose mailbox status is `valid` according to ZeroBounce. Catch-all, unknown, abuse, spamtrap, do-not-mail, invalid, and previously suppressed addresses are excluded.
+- `pnl_app_import.csv`: the same reviewed upload-ready cohort mapped to the PNL Accounts app's exact `contact_name`, `company_name`, `email`, `phone`, and `notes` columns. Import only after manual review because the app can send its Initial Outreach template automatically after lead creation.
 - `summary_report.md`: total clinics discovered, clinics by state, clinics by clinic type, top 100 wholesale prospects, and top opportunities by target state.
 
 SQLite storage is written to `outputs/leads.sqlite` by default.
