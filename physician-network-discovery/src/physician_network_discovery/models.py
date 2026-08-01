@@ -71,6 +71,7 @@ class PageContent:
     meta_description: str = UNKNOWN
     text: str = UNKNOWN
     links: list[str] = field(default_factory=list)
+    source_urls: list[str] = field(default_factory=list)
 
 
 @dataclass
@@ -107,6 +108,13 @@ class Lead:
     domain: str = UNKNOWN
     phone: str = UNKNOWN
     public_email: str = UNKNOWN
+    email_verification_status: str = "unverified"
+    email_verification_sub_status: str = UNKNOWN
+    email_verification_provider: str = UNKNOWN
+    email_verified_at: str = UNKNOWN
+    email_domain_matches_website: str = UNKNOWN
+    email_suppressed: str = NO
+    email_suppression_reason: str = UNKNOWN
     contact_page: str = UNKNOWN
     owner_name: str = UNKNOWN
     medical_director_name: str = UNKNOWN
@@ -145,6 +153,12 @@ class Lead:
             "domain",
             "phone",
             "public_email",
+            "email_verification_status",
+            "email_verification_sub_status",
+            "email_verification_provider",
+            "email_verified_at",
+            "email_domain_matches_website",
+            "email_suppression_reason",
             "contact_page",
             "owner_name",
             "medical_director_name",
@@ -170,6 +184,7 @@ class Lead:
             "IV_therapy_program",
             "telehealth",
             "multiple_locations",
+            "email_suppressed",
         ):
             setattr(self, field_name, yes_no_unknown(getattr(self, field_name)))
         if self.domain == UNKNOWN and self.website != UNKNOWN:
@@ -203,6 +218,13 @@ LEAD_FIELDS = [
     "website",
     "phone",
     "public_email",
+    "email_verification_status",
+    "email_verification_sub_status",
+    "email_verification_provider",
+    "email_verified_at",
+    "email_domain_matches_website",
+    "email_suppressed",
+    "email_suppression_reason",
     "contact_page",
     "owner_name",
     "medical_director_name",

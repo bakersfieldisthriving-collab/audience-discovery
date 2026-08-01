@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import re
 from html.parser import HTMLParser
-from urllib.parse import urljoin
+from urllib.parse import urljoin, urlparse
 
 from physician_network_discovery.models import ExtractedSignals, PageContent, UNKNOWN, NO, YES
 
@@ -92,24 +92,51 @@ def parse_html(url: str, html: str) -> PageContent:
     title = " ".join(parser.title_parts).strip() or UNKNOWN
     text = " ".join(parser.text_parts).strip() or UNKNOWN
     links = list(dict.fromkeys(parser.links))
-    return PageContent(url=url, title=title, meta_description=parser.meta_description, text=text, links=links)
+    return PageContent(
+        url=url,
+        title=title,
+        meta_description=parser.meta_description,
+        text=text,
+        links=links,
+        source_urls=[url],
+    )
 
 
-def detect_contact(text: str, links: list[str] | None = None) -> tuple[str, str, str]:
-    email_match = EMAIL_RE.search(text)
+def detect_contact(text: str, links: list[str] | None = None, website_url: str = "") -> tuple[str, str, str]:
     phone_match = PHONE_RE.search(text)
-    public_email = email_match.group(0) if email_match else UNKNOWN
+    email_candidates = EMAIL_RE.findall(text)
     phone = phone_match.group(0) if phone_match else UNKNOWN
     contact_page = UNKNOWN
     for link in links or []:
         lowered = link.lower()
-        if lowered.startswith("mailto:") and public_email == UNKNOWN:
-            public_email = link[7:].split("?")[0]
+        if lowered.startswith("mailto:"):
+            email_candidates.append(link[7:].split("?")[0])
         if "contact" in lowered or "appointment" in lowered or "consult" in lowered:
             contact_page = link
+    public_email = choose_best_public_email(email_candidates, website_url)
     if contact_page == UNKNOWN and CONTACT_FORM_RE.search(text):
         contact_page = "present_on_page"
     return phone, public_email, contact_page
+
+
+def choose_best_public_email(candidates: list[str], website_url: str) -> str:
+    website_domain = urlparse(website_url).netloc.lower().removeprefix("www.")
+    free_domains = {"gmail.com", "outlook.com", "hotmail.com", "yahoo.com", "icloud.com"}
+    blocked_fragments = ("example.", "sentry", "wixpress", "wordpress", "cloudflare")
+    ranked: list[tuple[int, str]] = []
+    for candidate in dict.fromkeys(value.strip().lower() for value in candidates if value.strip()):
+        if not EMAIL_RE.fullmatch(candidate) or any(fragment in candidate for fragment in blocked_fragments):
+            continue
+        local_part, email_domain = candidate.rsplit("@", 1)
+        score = 0
+        if email_domain == website_domain:
+            score += 100
+        elif email_domain in free_domains:
+            score += 50
+        if local_part in {"info", "hello", "sales", "office", "admin", "contact", "support", "wholesale", "partnerships"}:
+            score += 20
+        ranked.append((score, candidate))
+    return max(ranked, default=(0, UNKNOWN))[1]
 
 
 def detect_state_city(text: str, category: str = "") -> tuple[str, str]:
@@ -203,7 +230,7 @@ def extract_services(text: str) -> str:
 
 def extract_signals(page: PageContent, category: str = "") -> ExtractedSignals:
     text = " ".join([page.title, page.meta_description, page.text])
-    phone, public_email, contact_page = detect_contact(text, page.links)
+    phone, public_email, contact_page = detect_contact(text, page.links, page.url)
     owner_name, medical_director_name = detect_people(text)
     state, city = detect_state_city(text, category)
     programs = detect_programs(text)
@@ -227,5 +254,5 @@ def extract_signals(page: PageContent, category: str = "") -> ExtractedSignals:
         multiple_locations=detect_multiple_locations(text),
         estimated_size=detect_estimated_size(text),
         active_marketing_presence=detect_active_marketing_presence(text, page.links),
-        source_urls=[page.url],
+        source_urls=page.source_urls or [page.url],
     )

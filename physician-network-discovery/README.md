@@ -51,6 +51,7 @@ pip install -e ".[dev]"
 - `OPENAI_API_KEY`: optional. If missing, deterministic local classification and scoring are used.
 - `OPENAI_MODEL`: optional. Defaults to `gpt-4.1-mini` when OpenAI classification is used.
 - `SERPAPI_API_KEY`: required for real Google search through SerpAPI.
+- `ZEROBOUNCE_API_KEY`: required for mailbox verification and upload-ready exports.
 
 ## Example Commands
 
@@ -58,10 +59,18 @@ pip install -e ".[dev]"
 python -m physician_network_discovery.main --dry-run --limit 10
 python -m physician_network_discovery.main --category california_med_spa --limit 25
 python -m physician_network_discovery.main --provider serpapi --category texas_weight_loss_clinic --limit 100
+python -m physician_network_discovery.main --provider serpapi --verify-emails --limit 100
+python -m physician_network_discovery.main --provider serpapi --production-queries --query-offset 20 --verify-emails --upload-batch-size 125 --limit 900
+python -m physician_network_discovery.main --export-only --suppression-file outputs/bounces.csv
+python -m physician_network_discovery.main --export-only --mark-uploaded-from outputs/verified_upload_ready.csv
 python -m physician_network_discovery.main --export-only
 ```
 
 By default, the CLI uses deterministic mock search results. With `--provider serpapi`, it searches Google through SerpAPI using configured state/category seed queries, deduplicates by URL and domain, then fetches public pages with robots checks before classification, scoring, SQLite storage, CSV export, and report generation.
+
+For recurring production runs, `--production-queries` interleaves California, Tennessee, and Texas searches while expanding into major cities and high-intent injectable, peptide, TRT, and hormone signals. Use a different `--query-offset` for each run so the same top markets are not queried first every week. `--per-query-limit` defaults to 10 to prevent one broad query from consuming the full batch.
+
+Set `--upload-batch-size 125` for a weekly batch. Only new, high-priority, valid, non-suppressed mailboxes are included. After the app confirms a successful import, use `--mark-uploaded-from` with that exact CSV; those addresses remain in reporting history but cannot enter a later upload-ready batch.
 
 ## Outputs
 
@@ -70,6 +79,7 @@ CSV and report exports are written to `outputs/`:
 - `leads_raw.csv`: all stored public business leads, including excluded records marked by status.
 - `leads_scored.csv`: non-excluded leads sorted by wholesale fit and probability.
 - `high_priority_wholesale.csv`: leads where `wholesale_probability >= 75` and `wholesale_fit_score >= 75`.
+- `verified_upload_ready.csv`: high-priority leads whose mailbox status is `valid` according to ZeroBounce. Catch-all, unknown, abuse, spamtrap, do-not-mail, invalid, and previously suppressed addresses are excluded.
 - `summary_report.md`: total clinics discovered, clinics by state, clinics by clinic type, top 100 wholesale prospects, and top opportunities by target state.
 
 SQLite storage is written to `outputs/leads.sqlite` by default.

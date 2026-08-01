@@ -1,4 +1,4 @@
-from physician_network_discovery.crawl.extract import extract_signals, parse_html
+from physician_network_discovery.crawl.extract import choose_best_public_email, extract_signals, parse_html
 
 
 def test_extract_public_clinic_signals() -> None:
@@ -27,3 +27,12 @@ def test_extract_public_clinic_signals() -> None:
     assert signals.TRT_program == "yes"
     assert signals.peptide_program == "yes"
     assert signals.multiple_locations == "yes"
+
+
+def test_prefers_first_party_email_over_unrelated_page_email() -> None:
+    selected = choose_best_public_email(
+        ["tracking@sentry.io", "owner@gmail.com", "info@clinic.com"],
+        "https://clinic.com",
+    )
+
+    assert selected == "info@clinic.com"

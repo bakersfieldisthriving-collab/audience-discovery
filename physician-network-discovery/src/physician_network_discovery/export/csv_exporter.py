@@ -16,10 +16,21 @@ def high_priority_filter(lead: Lead) -> bool:
     )
 
 
+def verified_upload_filter(lead: Lead) -> bool:
+    return (
+        high_priority_filter(lead)
+        and lead.public_email != "unknown"
+        and lead.email_verification_status == "valid"
+        and lead.email_suppressed != "yes"
+        and lead.status not in {"uploaded", "contacted", "do_not_contact"}
+    )
+
+
 class CSVExporter:
-    def __init__(self, output_dir: str | Path = "outputs") -> None:
+    def __init__(self, output_dir: str | Path = "outputs", upload_batch_size: int | None = None) -> None:
         self.output_dir = Path(output_dir)
         self.output_dir.mkdir(parents=True, exist_ok=True)
+        self.upload_batch_size = upload_batch_size
 
     def export_all(self, leads: list[Lead]) -> dict[str, int]:
         raw_count = self._write("leads_raw.csv", leads)
@@ -32,8 +43,17 @@ class CSVExporter:
             reverse=True,
         )
         high_priority_count = self._write("high_priority_wholesale.csv", high_priority)
+        verified_upload = [lead for lead in high_priority if verified_upload_filter(lead)]
+        if self.upload_batch_size is not None:
+            verified_upload = verified_upload[: max(0, self.upload_batch_size)]
+        verified_upload_count = self._write("verified_upload_ready.csv", verified_upload)
         self._write_report(scored, high_priority)
-        return {"raw": raw_count, "scored": scored_count, "high_priority": high_priority_count}
+        return {
+            "raw": raw_count,
+            "scored": scored_count,
+            "high_priority": high_priority_count,
+            "verified_upload_ready": verified_upload_count,
+        }
 
     def _write(self, filename: str, leads: list[Lead]) -> int:
         path = self.output_dir / filename

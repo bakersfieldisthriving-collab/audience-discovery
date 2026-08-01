@@ -3,7 +3,7 @@ from __future__ import annotations
 import sqlite3
 from pathlib import Path
 
-from physician_network_discovery.models import LEAD_FIELDS, Lead, normalize_domain, utc_now_iso
+from physician_network_discovery.models import LEAD_FIELDS, UNKNOWN, Lead, normalize_domain, utc_now_iso
 
 
 class LeadStore:
@@ -44,6 +44,17 @@ class LeadStore:
         existing = self._find_existing(lead)
         if existing:
             merged_sources = sorted(set(existing.source_urls + lead.source_urls))
+            incoming_email = lead.public_email.lower()
+            existing_email = existing.public_email.lower()
+            if incoming_email == UNKNOWN and existing_email != UNKNOWN:
+                lead.public_email = existing.public_email
+                incoming_email = existing_email
+            if incoming_email == existing_email and lead.email_verification_status in {"unverified", UNKNOWN}:
+                lead.email_verification_status = existing.email_verification_status
+                lead.email_verification_sub_status = existing.email_verification_sub_status
+                lead.email_verification_provider = existing.email_verification_provider
+                lead.email_verified_at = existing.email_verified_at
+                lead.email_domain_matches_website = existing.email_domain_matches_website
             lead.created_at = existing.created_at
             lead.updated_at = utc_now_iso()
             lead.source_urls = merged_sources
@@ -86,3 +97,15 @@ class LeadStore:
             "SELECT * FROM leads ORDER BY wholesale_probability DESC, wholesale_fit_score DESC, updated_at DESC"
         ).fetchall()
         return [Lead.from_row(dict(row)) for row in rows]
+
+    def mark_status_by_emails(self, emails: set[str], status: str) -> int:
+        updated = 0
+        timestamp = utc_now_iso()
+        for email in emails:
+            cursor = self.connection.execute(
+                "UPDATE leads SET status=?, updated_at=? WHERE lower(public_email)=?",
+                (status, timestamp, email.lower()),
+            )
+            updated += cursor.rowcount
+        self.connection.commit()
+        return updated
